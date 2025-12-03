@@ -1,162 +1,411 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>Dashboard IoT Firebase</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f5f5f5;
-      margin: 0;
-      padding: 20px;
-    }
-    .container {
-      max-width: 480px;
-      margin: 0 auto;
-      background: #fff;
-      padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-    }
-    h1, h2 {
-      text-align: center;
-    }
-    .card {
-      border-radius: 10px;
-      padding: 12px 16px;
-      margin: 10px 0;
-      background: #f0f4ff;
-    }
-    .label {
-      font-size: 14px;
-      color: #555;
-    }
-    .value {
-      font-size: 24px;
-      font-weight: bold;
-      margin-top: 4px;
-    }
-    #dashboard {
-      display: none;
-    }
-    input, button {
-      width: 100%;
-      padding: 8px;
-      margin: 6px 0;
-      box-sizing: border-box;
-    }
-    button {
-      cursor: pointer;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>Dashboard Greenhouse</h1>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Firebase SDK COMPAT VERSION -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  
+  <script>
+    // =============== CONFIG FIREBASE ===============
+    const firebaseConfig = {
+      apiKey: "AIzaSyC64375TGUApC-wICt8IGOEfikTTo9XQi0",
+      authDomain: "post-test-11.firebaseapp.com",
+      databaseURL: "https://post-test-11-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "post-test-11",
+      storageBucket: "post-test-11.firebasestorage.app",
+      messagingSenderId: "99654076050",
+      appId: "1:99654076050:web:1851f45f7f2c6fa73ac84b"
+    };
 
-    <!-- FORM LOGIN -->
-    <div id="loginForm">
-      <h2>Login</h2>
-      <input type="email" id="email" placeholder="Email" />
-      <input type="password" id="password" placeholder="Password" />
-      <button id="loginBtn">Login</button>
-    </div>
-
-    <!-- DASHBOARD -->
-    <div id="dashboard">
-      <button id="logoutBtn">Logout</button>
-
-      <div class="card">
-        <div class="label">Suhu (°C)</div>
-        <div class="value" id="tempValue">-</div>
-      </div>
-
-      <div class="card">
-        <div class="label">Kelembaban (%)</div>
-        <div class="value" id="humValue">-</div>
-      </div>
-
-      <div class="card">
-        <div class="label">Cahaya (LDR Raw)</div>
-        <div class="value" id="lightValue">-</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase v10 (modular) via CDN -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
-
-    // ====== MASUKKAN CONFIG FIREBASE KAMU DI SINI ======
-const firebaseConfig = {
-  apiKey: "AIzaSyC64375TGUApC-wICt8IGOEfikTTo9XQi0",
-  authDomain: "post-test-11.firebaseapp.com",
-  databaseURL: "https://post-test-11-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "post-test-11",
-  storageBucket: "post-test-11.firebasestorage.app",
-  messagingSenderId: "99654076050",
-  appId: "1:99654076050:web:1851f45f7f2c6fa73ac84b"
-};
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
-
-    const loginForm = document.getElementById("loginForm");
-    const dashboard = document.getElementById("dashboard");
-    const emailInput = document.getElementById("email");
-    const passInput = document.getElementById("password");
-    const loginBtn = document.getElementById("loginBtn");
-    const logoutBtn = document.getElementById("logoutBtn");
-
-    const tempValue = document.getElementById("tempValue");
-    const humValue = document.getElementById("humValue");
-    const lightValue = document.getElementById("lightValue");
-
-    // === LOGIN ===
-    loginBtn.addEventListener("click", () => {
-      const email = emailInput.value;
-      const pass = passInput.value;
-
-      signInWithEmailAndPassword(auth, email, pass)
-        .then(() => {
+    // Initialize Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+    
+    // =============== DEFINE VARIABLES ===============
+    let loginForm, dashboard; // akan diisi nanti setelah DOM ready
+    
+    // =============== WAIT FOR DOM TO LOAD ===============
+    document.addEventListener('DOMContentLoaded', function() {
+      loginForm = document.getElementById("loginForm");
+      dashboard = document.getElementById("dashboard");
+      
+      // =============== LOGIN FUNCTION ===============
+      document.getElementById("loginBtn").addEventListener("click", function() {
+        const email = document.getElementById("email").value;
+        const pass = document.getElementById("password").value;
+        
+        if (!email || !pass) {
+          alert("Email dan password harus diisi!");
+          return;
+        }
+        
+        // COMPAT VERSION SYNTAX
+        firebase.auth().signInWithEmailAndPassword(email, pass)
+          .then((userCredential) => {
+            console.log("Login berhasil!");
+            loginForm.style.display = "none";
+            dashboard.style.display = "block";
+            listenToSensors();
+          })
+          .catch(err => {
+            console.error("Login error:", err);
+            alert("Login gagal: " + err.message);
+          });
+      });
+      
+      // =============== LOGOUT FUNCTION ===============
+      document.getElementById("logoutBtn").addEventListener("click", function() {
+        firebase.auth().signOut()
+          .then(() => {
+            console.log("Logout berhasil");
+            dashboard.style.display = "none";
+            loginForm.style.display = "block";
+            // Clear form
+            document.getElementById("email").value = "";
+            document.getElementById("password").value = "";
+          })
+          .catch(err => {
+            console.error("Logout error:", err);
+          });
+      });
+      
+      // =============== CHECK AUTH STATE ===============
+      firebase.auth().onAuthStateChanged(function(user) {
+        if (user) {
+          // User is signed in
+          console.log("User sudah login:", user.email);
           loginForm.style.display = "none";
           dashboard.style.display = "block";
           listenToSensors();
-        })
-        .catch(err => {
-          alert("Login gagal: " + err.message);
-        });
-    });
-
-    // === LOGOUT ===
-    logoutBtn.addEventListener("click", () => {
-      signOut(auth).then(() => {
-        dashboard.style.display = "none";
-        loginForm.style.display = "block";
+        } else {
+          // User is signed out
+          console.log("User belum login");
+          loginForm.style.display = "block";
+          dashboard.style.display = "none";
+        }
       });
     });
-
-    // === LISTEN DATA SENSOR ===
+    
+    // =============== SENSOR FUNCTIONS ===============
     function listenToSensors() {
-      // path harus sama dengan yang kamu set di Arduino
-      const sensorRef = ref(db, "greenhouse/sensors");
-      onValue(sensorRef, snapshot => {
-        const data = snapshot.val() || {};
-        if (data.temperature !== undefined) {
-          tempValue.textContent = data.temperature.toFixed(1) + " °C";
-        }
-        if (data.humidity !== undefined) {
-          humValue.textContent = data.humidity.toFixed(1) + " %";
-        }
-        if (data.light !== undefined) {
-          lightValue.textContent = data.light;
-        }
+      // COMPAT VERSION SYNTAX
+      const sensorRef = firebase.database().ref("greenhouse/sensors");
+      
+      sensorRef.on('value', (snapshot) => {
+        const d = snapshot.val() || {};
+        console.log("Data sensor:", d);
+        
+        updateSoil(d.soilMoisture || 0);
+        updateLight(d.lightLevel || 0);
+        updateMotion(d.motion || false);
       });
     }
+    
+    function updateSoil(value) {
+      document.getElementById("soilMoisture").innerText = value + " %";
+      const status = value < 30 ? "Kering" : value < 70 ? "Cukup" : "Basah";
+      document.getElementById("soilStatus").innerText = status;
+    }
+    
+    function updateLight(value) {
+      document.getElementById("lightLevel").innerText = value + " %";
+      const status = value < 30 ? "Redup" : value < 70 ? "Cukup" : "Terang";
+      document.getElementById("lightStatus").innerText = status;
+    }
+    
+    function updateMotion(value) {
+      document.getElementById("motion").innerText = value ? "Terdeteksi" : "Tidak Terdeteksi";
+      const status = value ? "Ada Gerakan" : "Aman";
+      document.getElementById("motionStatus").innerText = status;
+    }
+    
   </script>
+  
+<style>
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #1a2980, #26d0ce);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    
+    #loginForm, #dashboard {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+      width: 100%;
+      max-width: 500px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    
+    /* ===== DASHBOARD DIKECILKAN ===== */
+    #dashboard {
+      max-width: 500px; /* Dikecilkan dari 800px ke 500px */
+      display: none;
+      padding: 30px; /* Padding dikurangi */
+    }
+    
+    h1, h2, h3 {
+      color: #1a2980;
+      margin-bottom: 25px;
+    }
+    
+    h1 {
+      font-size: 28px; /* Dikecilkan dari 32px */
+      margin-bottom: 25px;
+    }
+    
+    h2 {
+      font-size: 28px;
+    }
+    
+    h3 {
+      font-size: 20px; /* Dikecilkan dari 22px */
+      color: #2c3e50;
+      margin-bottom: 15px;
+    }
+    
+    input {
+      width: 100%;
+      padding: 15px 20px;
+      margin: 12px 0;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+    }
+    
+    button {
+      background: linear-gradient(90deg, #3498db, #2980b9);
+      color: white;
+      border: none;
+      padding: 16px 32px;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 20px;
+      width: 100%;
+      transition: all 0.3s;
+      letter-spacing: 0.5px;
+    }
+    
+    button:hover {
+      background: linear-gradient(90deg, #2980b9, #1c6ea4);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(41, 128, 185, 0.3);
+    }
+    
+    button:active {
+      transform: translateY(0);
+    }
+    
+    #logoutBtn {
+      background: linear-gradient(90deg, #e74c3c, #c0392b);
+      margin-top: 30px; /* Dikurangi dari 40px */
+      max-width: 200px;
+      padding: 14px 28px; /* Dikecilkan sedikit */
+      font-size: 16px;
+    }
+    
+    #logoutBtn:hover {
+      background: linear-gradient(90deg, #c0392b, #a93226);
+      box-shadow: 0 10px 20px rgba(192, 57, 43, 0.3);
+    }
+    
+    /* ===== CARD DASHBOARD DIKECILKAN ===== */
+    .card {
+      background: white;
+      border-radius: 12px; /* Dikecilkan dari 15px */
+      padding: 20px; /* Dikurangi dari 25px */
+      margin: 15px 0; /* Dikurangi dari 20px */
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08); /* Shadow lebih kecil */
+      border-left: 4px solid #3498db; /* Border lebih tipis */
+      transition: transform 0.3s;
+    }
+    
+    .card:hover {
+      transform: translateY(-3px); /* Efek hover lebih kecil */
+    }
+    
+    /* ===== VALUE TEXT DIKECILKAN ===== */
+    #soilMoisture, #lightLevel, #motion {
+      font-size: 32px; /* Dikecilkan dari 42px */
+      font-weight: bold;
+      color: #2c3e50;
+      margin: 10px 0; /* Dikurangi dari 15px */
+    }
+    
+    /* ===== STATUS TEXT DIKECILKAN ===== */
+    #soilStatus, #lightStatus, #motionStatus {
+      display: inline-block;
+      padding: 6px 16px; /* Dikurangi dari 8px 20px */
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 13px; /* Dikecilkan dari 14px */
+      margin-top: 8px;
+    }
+    
+    /* Status Colors */
+    .status-dry {
+      background: #ffeaea;
+      color: #e74c3c;
+    }
+    
+    .status-moderate {
+      background: #fff4e6;
+      color: #f39c12;
+    }
+    
+    .status-good {
+      background: #e8f6f3;
+      color: #27ae60;
+    }
+    
+    /* Animation */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.5s ease-out;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      #loginForm, #dashboard {
+        padding: 25px 20px; /* Lebih kecil di mobile */
+      }
+      
+      h1 {
+        font-size: 24px; /* Lebih kecil di mobile */
+      }
+      
+      h2 {
+        font-size: 24px;
+      }
+      
+      h3 {
+        font-size: 18px; /* Lebih kecil di mobile */
+      }
+      
+      .card {
+        padding: 18px; /* Lebih kecil di mobile */
+        margin: 12px 0;
+      }
+      
+      #soilMoisture, #lightLevel, #motion {
+        font-size: 28px; /* Lebih kecil di mobile */
+      }
+      
+      #logoutBtn {
+        margin-top: 25px;
+        padding: 12px 24px;
+      }
+    }
+    
+    /* Loading effect */
+    .loading {
+      opacity: 0.7;
+      position: relative;
+    }
+    
+    .loading::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top: 3px solid white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    
+    /* Background efek */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 20% 80%, rgba(41, 128, 185, 0.1) 0%, transparent 50%),
+                  radial-gradient(circle at 80% 20%, rgba(155, 89, 182, 0.1) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: -1;
+    }
+  </style>
+  
+  <title>M11 IOT Firebase x IoT</title>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="loginForm">
+    <h2>Smart Plant Green House</h2>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <button id="loginBtn">Login</button>
+    <p style="color: #666; font-size: 14px; margin-top: 10px;">
+      Gunakan email/password yang sudah terdaftar di Firebase
+    </p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" style="display:none;">
+    <h1>Smart Plant Green House</h1>
+
+    <div class="card">
+      <h3>Kelembaban Tanah</h3>
+      <div id="soilMoisture">-- %</div>
+      <span id="soilStatus"></span>
+    </div>
+
+    <div class="card">
+      <h3>Tingkat Cahaya</h3>
+      <div id="lightLevel">-- %</div>
+      <span id="lightStatus"></span>
+    </div>
+
+    <div class="card">
+      <h3>Gerakan (PIR)</h3>
+      <div id="motion">--</div>
+      <span id="motionStatus"></span>
+    </div>
+
+    <button id="logoutBtn">Logout</button>
+  </div>
+
 </body>
 </html>
